@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrapScan — Find the costly trap before you sign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --ink:#1C1B19;
+    --ink-2:#262420;
+    --paper:#F2EDE3;
+    --paper-2:#EAE3D3;
+    --paper-line:#D8CFB9;
+    --flag:#E8491D;
+    --flag-dim:#9C3617;
+    --flag-pale:#F6DCCF;
+    --safe:#3B6D11;
+    --safe-pale:#E3EBD3;
+    --text-soft:#6B675E;
+    --text-on-ink:#F2EDE3;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text-on-ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px;}
+
+  /* ---------- NAV ---------- */
+  nav{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:26px 0;border-bottom:1px solid rgba(242,237,227,0.08);
+  }
+  .logo{
+    font-family:'JetBrains Mono',monospace;font-weight:500;font-size:18px;
+    letter-spacing:-0.02em;color:var(--text-on-ink);display:flex;align-items:center;gap:8px;
+  }
+  .logo .dot{width:7px;height:7px;background:var(--flag);border-radius:50%;display:inline-block;}
+  .nav-cta{
+    font-size:14px;color:var(--text-on-ink);text-decoration:none;
+    border:1px solid rgba(242,237,227,0.25);padding:8px 16px;border-radius:3px;
+    font-family:'Inter',sans-serif;
+  }
+
+  /* ---------- HERO ---------- */
+  header.hero{padding:72px 0 56px;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.08em;
+    color:var(--flag);text-transform:uppercase;margin-bottom:18px;
+  }
+  h1{
+    font-family:'Source Serif 4',serif;font-weight:600;font-size:52px;line-height:1.08;
+    margin:0 0 22px;letter-spacing:-0.01em;max-width:720px;
+  }
+  h1 em{font-style:italic;color:var(--flag);font-weight:600;}
+  .sub{
+    font-size:18px;line-height:1.6;color:#C9C4B6;max-width:560px;margin:0 0 36px;
+  }
+  .hero-actions{display:flex;align-items:center;gap:18px;margin-bottom:8px;}
+  .btn-primary{
+    background:var(--flag);color:#fff;border:none;padding:15px 28px;border-radius:3px;
+    font-size:15px;font-weight:500;font-family:'Inter',sans-serif;cursor:pointer;
+  }
+  .btn-primary:hover{background:#D43E18;}
+  .hint{font-size:13px;color:#8C8779;}
+
+  /* ---------- ANNOTATED CONTRACT VISUAL ---------- */
+  .doc-visual{
+    margin-top:56px;background:var(--paper);border-radius:4px;padding:40px 48px;
+    color:var(--ink);position:relative;box-shadow:0 24px 60px -20px rgba(0,0,0,0.5);
+    max-width:680px;
+  }
+  .doc-visual .line{
+    font-family:'Source Serif 4',serif;font-size:15.5px;line-height:2.1;color:#3A3730;
+  }
+  .doc-visual .flagged{
+    position:relative;background:linear-gradient(transparent 60%, var(--flag-pale) 60%);
+    padding:0 2px;font-weight:600;color:var(--flag-dim);
+  }
+  .annot{
+    position:absolute;right:-176px;font-family:'JetBrains Mono',monospace;font-size:11.5px;
+    color:var(--flag);line-height:1.5;width:160px;
+  }
+  .annot::before{content:"→ ";}
+  .annot-1{top:74px;}
+  .annot-2{top:172px;}
+
+  /* ---------- HOW IT WORKS ---------- */
+  section.how{padding:64px 0;border-top:1px solid rgba(242,237,227,0.08);}
+  .section-label{
+    font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.08em;
+    color:#8C8779;text-transform:uppercase;margin-bottom:28px;
+  }
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;}
+  .step h3{
+    font-family:'Source Serif 4',serif;font-size:20px;font-weight:600;margin:0 0 10px;
+    color:var(--text-on-ink);
+  }
+  .step p{font-size:14.5px;line-height:1.6;color:#A9A496;margin:0;}
+  .step .num{
+    font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--flag);margin-bottom:14px;
+  }
+
+  /* ---------- CATEGORIES ---------- */
+  section.categories{padding:56px 0;border-top:1px solid rgba(242,237,227,0.08);}
+  .cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:rgba(242,237,227,0.08);}
+  .cat{background:var(--ink);padding:22px 18px;}
+  .cat .label{font-size:14.5px;font-weight:500;color:var(--text-on-ink);margin-bottom:4px;}
+  .cat .desc{font-size:12.5px;color:#8C8779;line-height:1.5;}
+
+  /* ---------- UPLOAD APP ---------- */
+  section.app{padding:64px 0 96px;border-top:1px solid rgba(242,237,227,0.08);}
+  .app-card{
+    background:var(--paper);border-radius:6px;padding:0;overflow:hidden;color:var(--ink);
+  }
+  .app-header{
+    padding:28px 36px 22px;border-bottom:1px solid var(--paper-line);
+  }
+  .app-header h2{
+    font-family:'Source Serif 4',serif;font-size:22px;font-weight:600;margin:0 0 6px;
+  }
+  .app-header p{font-size:14px;color:var(--text-soft);margin:0;}
+
+  .drop-zone{
+    margin:32px 36px;border:1.5px dashed var(--paper-line);border-radius:6px;
+    padding:48px 24px;text-align:center;cursor:pointer;transition:border-color .15s, background .15s;
+  }
+  .drop-zone:hover, .drop-zone.drag{border-color:var(--flag);background:rgba(232,73,29,0.04);}
+  .drop-zone .icon{font-size:28px;margin-bottom:14px;color:var(--text-soft);}
+  .drop-zone .main-txt{font-size:15.5px;font-weight:500;color:var(--ink);margin-bottom:6px;}
+  .drop-zone .sub-txt{font-size:13px;color:var(--text-soft);}
+  #fileInput{display:none;}
+
+  .paste-area{margin:0 36px 32px;}
+  .paste-area summary{
+    font-size:13px;color:var(--text-soft);cursor:pointer;margin-bottom:10px;
+  }
+  .paste-area textarea{
+    width:100%;min-height:140px;border:1px solid var(--paper-line);border-radius:6px;
+    padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:13px;
+    background:#fff;color:var(--ink);resize:vertical;
+  }
+  .paste-area button{
+    margin-top:10px;background:var(--ink);color:var(--paper);border:none;
+    padding:10px 20px;border-radius:4px;font-size:13.5px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+
+  .file-chip{
+    margin:0 36px 32px;display:flex;align-items:center;justify-content:space-between;
+    background:#fff;border:1px solid var(--paper-line);border-radius:6px;padding:14px 18px;
+  }
+  .file-chip .name{font-size:14px;font-weight:500;}
+  .file-chip .meta{font-size:12px;color:var(--text-soft);margin-top:2px;}
+  .file-chip button{
+    background:none;border:none;color:var(--flag-dim);font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .length-warning{
+    margin:10px 0 0;background:#FAEEDA;border:1px solid #EF9F27;border-radius:6px;
+    padding:12px 16px;font-size:13px;color:#854F0B;line-height:1.5;
+  }
+  .scan-btn{
+    display:block;width:calc(100% - 72px);margin:0 36px 36px;background:var(--flag);
+    color:#fff;border:none;padding:16px;border-radius:6px;font-size:15.5px;font-weight:500;
+    cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  .scan-btn:disabled{background:#C9BFA8;cursor:not-allowed;}
+
+  /* loading state */
+  .loading-box{margin:0 36px 36px;padding:32px;text-align:center;}
+  .loading-box .spinner{
+    width:28px;height:28px;border:2.5px solid var(--paper-line);border-top-color:var(--flag);
+    border-radius:50%;margin:0 auto 16px;animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-box .msg{font-size:14px;color:var(--text-soft);font-family:'JetBrains Mono',monospace;}
+
+  /* results */
+  .results{padding:0 36px 36px;}
+  .result-summary{
+    display:flex;gap:16px;margin-bottom:28px;
+  }
+  .stat{flex:1;background:#fff;border:1px solid var(--paper-line);border-radius:6px;padding:18px;}
+  .stat .n{font-family:'Source Serif 4',serif;font-size:30px;font-weight:600;line-height:1;}
+  .stat.danger .n{color:var(--flag);}
+  .stat .l{font-size:12px;color:var(--text-soft);margin-top:6px;}
+
+  .clause{
+    background:#fff;border:1px solid var(--paper-line);border-radius:6px;
+    padding:20px 22px;margin-bottom:14px;
+  }
+  .clause-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;}
+  .clause-title{font-size:15.5px;font-weight:600;color:var(--ink);}
+  .severity{
+    font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:0.04em;text-transform:uppercase;
+    padding:3px 9px;border-radius:3px;white-space:nowrap;flex-shrink:0;
+  }
+  .severity.high{background:var(--flag-pale);color:var(--flag-dim);}
+  .severity.medium{background:#FAEEDA;color:#854F0B;}
+  .severity.low{background:var(--safe-pale);color:var(--safe);}
+  .clause-quote{
+    font-family:'Source Serif 4',serif;font-style:italic;font-size:14px;color:#5A564A;
+    border-left:2.5px solid var(--flag-pale);padding-left:14px;margin:0 0 12px;line-height:1.6;
+  }
+  .clause-explain{font-size:14px;color:#3A3730;line-height:1.6;margin:0 0 10px;}
+  .clause-action{
+    font-size:13px;color:var(--ink);background:var(--paper-2);padding:10px 14px;
+    border-radius:4px;line-height:1.5;
+  }
+  .clause-action b{font-weight:600;}
+
+  .no-traps{
+    text-align:center;padding:40px 20px;color:var(--text-soft);font-size:14.5px;
+  }
+
+  .scan-another{
+    display:block;margin:8px auto 0;background:none;border:1px solid var(--paper-line);
+    color:var(--ink);padding:11px 22px;border-radius:5px;font-size:13.5px;cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+
+  .disclaimer{
+    font-size:11.5px;color:#9A958A;text-align:center;margin-top:18px;line-height:1.5;
+  }
+
+  .error-box{
+    margin:0 36px 36px;background:var(--flag-pale);border:1px solid var(--flag);
+    border-radius:6px;padding:16px 18px;color:var(--flag-dim);font-size:13.5px;
+  }
+
+  footer{padding:32px 0 48px;border-top:1px solid rgba(242,237,227,0.08);text-align:center;}
+  footer p{font-size:12.5px;color:#6B675E;margin:0;}
+
+  @media (max-width:760px){
+    h1{font-size:36px;}
+    .doc-visual{padding:28px 24px;}
+    .annot{display:none;}
+    .steps{grid-template-columns:1fr;gap:28px;}
+    .cat-grid{grid-template-columns:repeat(2,1fr);}
+    .result-summary{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <div class="logo"><span class="dot"></span>trapscan</div>
+    <a class="nav-cta" href="#app">Scan a contract</a>
+  </nav>
+
+  <header class="hero">
+    <div class="eyebrow">Before you sign anything</div>
+    <h1>Find the costly trap <em>before</em> it finds you.</h1>
+    <p class="sub">Upload any lease, loan, membership, or contract. TrapScan reads the fine print and flags every clause designed to cost you money later — in plain English, in under a minute.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">Scan your contract free</button>
+      <span class="hint">No signup. First scan is free.</span>
+    </div>
+
+    <div class="doc-visual">
+      <div class="line">7. <strong>Term and Renewal.</strong> This Agreement shall automatically</div>
+      <div class="line"><span class="flagged">renew for successive twelve (12) month periods</span> unless</div>
+      <div class="line">written notice is received no less than ninety (90) days</div>
+      <div class="line">prior to the renewal date.</div>
+      <div class="line" style="margin-top:18px;">12. <strong>Early Termination.</strong> Tenant terminating early shall</div>
+      <div class="line"><span class="flagged">forfeit the full security deposit plus two months' rent</span></div>
+      <div class="line">as liquidated damages.</div>
+      <span class="annot annot-1">Auto-renews 9 months before you'd even think to cancel</span>
+      <span class="annot annot-2">$3,400+ penalty most tenants never see coming</span>
+    </div>
+  </header>
+
+  <section class="how">
+    <div class="section-label">How it works</div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">01</div>
+        <h3>Upload</h3>
+        <p>Drop in a PDF, photo, or pasted text of any contract — lease, gym membership, car loan, timeshare, phone plan, whatever you're about to sign.</p>
+      </div>
+      <div class="step">
+        <div class="num">02</div>
+        <h3>Scan</h3>
+        <p>TrapScan reads every clause and flags auto-renewals, hidden fees, rate hikes, and one-sided terms that almost nobody reads closely enough to catch.</p>
+      </div>
+      <div class="step">
+        <div class="num">03</div>
+        <h3>Act</h3>
+        <p>Get a plain-English breakdown of what each trap actually costs you, and what to do about it — before you sign, or before it's too late.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="categories">
+    <div class="section-label">Built for any contract — here's what people scan most</div>
+    <div class="cat-grid">
+      <div class="cat"><div class="label">Apartment leases</div><div class="desc">Auto-renewal, early exit fees</div></div>
+      <div class="cat"><div class="label">Gym memberships</div><div class="desc">Cancellation traps, rate hikes</div></div>
+      <div class="cat"><div class="label">Car loans</div><div class="desc">Balloon payments, prepayment penalties</div></div>
+      <div class="cat"><div class="label">Timeshares</div><div class="desc">Maintenance fee escalators</div></div>
+    </div>
+  </section>
+
+  <section class="app" id="app">
+    <div class="app-card">
+      <div class="app-header">
+        <h2>Scan your contract</h2>
+        <p>Upload a file or paste the text below. Nothing is stored — your contract is analyzed and then discarded.</p>
+      </div>
+
+      <div id="uploadStage">
+        <div class="drop-zone" id="dropZone">
+          <div class="icon"><i>📄</i></div>
+          <div class="main-txt">Drop a PDF here, or click to browse</div>
+          <div class="sub-txt">PDF, any length</div>
+        </div>
+        <input type="file" id="fileInput" accept=".pdf,.txt">
+
+        <details class="paste-area">
+          <summary>Or paste the contract text instead</summary>
+          <textarea id="pasteText" placeholder="Paste the full text of your contract here..."></textarea>
+          <button id="usePasteBtn">Use this text</button>
+        </details>
+      </div>
+
+      <div id="fileChipStage" style="display:none;"></div>
+      <div id="errorStage" style="display:none;"></div>
+      <button class="scan-btn" id="scanBtn" style="display:none;">Scan for traps</button>
+      <div id="loadingStage" style="display:none;"></div>
+      <div id="resultsStage" style="display:none;"></div>
+    </div>
+    <p class="disclaimer">TrapScan gives a general, AI-generated read of contract language. It isn't legal advice and can miss things — for anything high-stakes, have a lawyer review before you sign.</p>
+  </section>
+
+  <footer>
+    <p>TrapScan — read the fine print so you don't have to learn it the hard way.</p>
+  </footer>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let extractedText = '';
+let fileLabel = '';
+let lengthWarning = '';
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileChipStage = document.getElementById('fileChipStage');
+const uploadStage = document.getElementById('uploadStage');
+const scanBtn = document.getElementById('scanBtn');
+const errorStage = document.getElementById('errorStage');
+const loadingStage = document.getElementById('loadingStage');
+const resultsStage = document.getElementById('resultsStage');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+document.getElementById('usePasteBtn').addEventListener('click', () => {
+  const txt = document.getElementById('pasteText').value.trim();
+  if (!txt) return;
+  extractedText = txt;
+  fileLabel = 'Pasted text';
+  const wordCount = txt.split(/\s+/).length;
+  lengthWarning = wordCount > 60000
+    ? 'That\'s a lot of text (' + wordCount.toLocaleString() + ' words) — TrapScan scans the first ~60,000 words. For full coverage, consider splitting it into sections.'
+    : '';
+  showFileChip();
+});
+
+function showError(msg) {
+  errorStage.style.display = 'block';
+  errorStage.innerHTML = '<div class="error-box">' + msg + '</div>';
+}
+function clearError() {
+  errorStage.style.display = 'none';
+  errorStage.innerHTML = '';
+}
+
+async function handleFile(file) {
+  clearError();
+  fileLabel = file.name;
+  try {
+    if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+      if (pdf.numPages > 150) {
+        showError('That PDF has ' + pdf.numPages + ' pages — that\'s beyond what TrapScan can scan in one go right now. Try splitting it into smaller sections.');
+        return;
+      }
+      let text = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += content.items.map(it => it.str).join(' ') + '\n';
+      }
+      if (text.trim().length < 50) {
+        showError('Couldn\'t find readable text in that PDF — it might be a scanned image. Try pasting the text instead.');
+        return;
+      }
+      const wordCount = text.trim().split(/\s+/).length;
+      extractedText = text;
+      if (wordCount > 60000) {
+        lengthWarning = 'That document is long (' + wordCount.toLocaleString() + ' words) — TrapScan scans the first ~60,000 words. For full coverage, consider splitting it into sections and scanning each.';
+      } else {
+        lengthWarning = '';
+      }
+    } else if (file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')) {
+      extractedText = await file.text();
+    } else {
+      showError('That file type isn\'t supported yet. Upload a PDF or .txt file, or paste the text below.');
+      return;
+    }
+    showFileChip();
+  } catch (err) {
+    showError('Couldn\'t read that file. Try a different file, or paste the contract text instead.');
+  }
+}
+
+function showFileChip() {
+  uploadStage.style.display = 'none';
+  fileChipStage.style.display = 'block';
+  const words = extractedText.split(/\s+/).length;
+  fileChipStage.innerHTML = `
+    <div class="file-chip">
+      <div>
+        <div class="name">${escapeHtml(fileLabel)}</div>
+        <div class="meta">${words.toLocaleString()} words extracted</div>
+      </div>
+      <button id="removeFileBtn">Remove</button>
+    </div>
+    ${lengthWarning ? `<div class="length-warning">${escapeHtml(lengthWarning)}</div>` : ''}
+  `;
+  document.getElementById('removeFileBtn').addEventListener('click', resetUpload);
+  scanBtn.style.display = 'block';
+}
+
+function resetUpload() {
+  extractedText = '';
+  fileLabel = '';
+  lengthWarning = '';
+  uploadStage.style.display = 'block';
+  fileChipStage.style.display = 'none';
+  scanBtn.style.display = 'none';
+  resultsStage.style.display = 'none';
+  resultsStage.innerHTML = '';
+  fileInput.value = '';
+  document.getElementById('pasteText').value = '';
+  clearError();
+}
+
+const loadingMessages = [
+  'Reading every clause...',
+  'Checking renewal terms...',
+  'Looking for hidden fees...',
+  'Flagging one-sided language...',
+  'Almost done...'
+];
+
+scanBtn.addEventListener('click', runScan);
+
+async function runScan() {
+  clearError();
+  scanBtn.style.display = 'none';
+  fileChipStage.style.display = 'none';
+  loadingStage.style.display = 'block';
+  let msgIndex = 0;
+  loadingStage.innerHTML = `<div class="loading-box"><div class="spinner"></div><div class="msg">${loadingMessages[0]}</div></div>`;
+  const msgInterval = setInterval(() => {
+    msgIndex = (msgIndex + 1) % loadingMessages.length;
+    const msgEl = loadingStage.querySelector('.msg');
+    if (msgEl) msgEl.textContent = loadingMessages[msgIndex];
+  }, 2200);
+
+  try {
+    const response = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: extractedText })
+    });
+
+    if (!response.ok) {
+      const errBody = await response.json().catch(() => ({}));
+      console.error('TrapScan API error:', response.status, errBody);
+      throw new Error('api_error_' + response.status);
+    }
+
+    let parsed;
+    try {
+      parsed = await response.json();
+    } catch (parseErr) {
+      console.error('TrapScan: JSON parse failed');
+      throw new Error('json_parse_failed');
+    }
+
+    clearInterval(msgInterval);
+    loadingStage.style.display = 'none';
+    renderResults(parsed);
+
+  } catch (err) {
+    console.error('TrapScan scan failed:', err);
+    clearInterval(msgInterval);
+    loadingStage.style.display = 'none';
+    fileChipStage.style.display = 'block';
+    scanBtn.style.display = 'block';
+
+    let msg = 'Something went wrong analyzing that contract. Please try again.';
+    if (err.message === 'json_parse_failed') {
+      msg = 'The analysis came back incomplete, likely because this document is very long and detailed. Try again — if it keeps happening, scan it in two halves.';
+    } else if (err.message && err.message.startsWith('api_error_529')) {
+      msg = 'TrapScan is getting a lot of traffic right now. Please wait a moment and try again.';
+    } else if (err.message && err.message.startsWith('api_error_429')) {
+      msg = 'Too many scans at once. Please wait a moment and try again.';
+    } else if (err.message && err.message.startsWith('api_error')) {
+      msg = 'TrapScan couldn\'t reach the analysis service. Please try again in a moment.';
+    } else if (err.name === 'TypeError') {
+      msg = 'Couldn\'t connect to the analysis service. Check your connection and try again.';
+    }
+    showError(msg);
+  }
+}
+
+function severityRank(s) {
+  return s === 'high' ? 0 : s === 'medium' ? 1 : 2;
+}
+
+function renderResults(data) {
+  resultsStage.style.display = 'block';
+  const clauses = (data.clauses || []).slice().sort((a,b) => severityRank(a.severity) - severityRank(b.severity));
+  const highCount = clauses.filter(c => c.severity === 'high').length;
+  const medCount = clauses.filter(c => c.severity === 'medium').length;
+
+  let html = `
+    <div class="result-summary">
+      <div class="stat danger">
+        <div class="n">${data.traps_found ?? clauses.length}</div>
+        <div class="l">Traps found</div>
+      </div>
+      <div class="stat">
+        <div class="n">${highCount}</div>
+        <div class="l">High severity</div>
+      </div>
+      <div class="stat">
+        <div class="n" style="font-size:18px;padding-top:6px;">${data.contract_type || 'Contract'}</div>
+        <div class="l">Detected type</div>
+      </div>
+    </div>
+  `;
+
+  if (clauses.length === 0) {
+    html += `<div class="no-traps">No major red flags found in this contract. Still always read the full document yourself before signing.</div>`;
+  } else {
+    clauses.forEach(c => {
+      html += `
+        <div class="clause">
+          <div class="clause-head">
+            <div class="clause-title">${escapeHtml(c.title)}</div>
+            <div class="severity ${c.severity}">${c.severity}</div>
+          </div>
+          <p class="clause-quote">"${escapeHtml(c.quote)}"</p>
+          <p class="clause-explain">${escapeHtml(c.explanation)}</p>
+          <div class="clause-action"><b>What to do:</b> ${escapeHtml(c.action)}</div>
+        </div>
+      `;
+    });
+  }
+
+  html += `<button class="scan-another" id="scanAnotherBtn">Scan another contract</button>`;
+  resultsStage.innerHTML = html;
+  document.getElementById('scanAnotherBtn').addEventListener('click', resetUpload);
+  resultsStage.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
